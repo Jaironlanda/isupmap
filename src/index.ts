@@ -318,12 +318,15 @@ export default {
 			return new Response(source.replace(/"G-XXXXXXXXXX"/, JSON.stringify(gaId)), { headers });
 		}
 
-		// Serve /ads.txt from the ADSENSE_PUB_ID var (see wrangler.jsonc) so the
-		// publisher ID never lives in this public repo. Unset (forks, staging,
-		// local dev) → 404, so no one else ships an ads.txt naming this account.
+		// Serve /ads.txt from the ADSENSE_PUB_ID Worker secret so the publisher ID
+		// never lives in this public repo. Set it once per Worker with
+		// `wrangler secret put ADSENSE_PUB_ID`; unset (forks, staging, local dev) → 404.
+		// It must NOT also be declared in wrangler.jsonc `vars`: deploying a var with
+		// a secret's name silently deletes the secret. Being a secret, it is absent
+		// from the generated Env, hence the local type.
 		// f08c47fec0942fa0 is Google's fixed certification authority ID, not ours.
 		if (url.pathname === "/ads.txt") {
-			const pubId = env.ADSENSE_PUB_ID?.trim();
+			const pubId = (env as Env & { ADSENSE_PUB_ID?: string }).ADSENSE_PUB_ID?.trim();
 			if (!pubId || !/^pub-\d{16}$/.test(pubId)) {
 				return new Response("Not found\n", {
 					status: 404,

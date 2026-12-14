@@ -16,7 +16,6 @@ name: Deploy
 #                WRANGLER_STAGING_CONFIG  (gh secret set WRANGLER_STAGING_CONFIG --env staging < wrangler.staging.jsonc)
 #   production:  CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID,
 #                WRANGLER_PROD_CONFIG     (gh secret set WRANGLER_PROD_CONFIG --env production < wrangler.prod.jsonc)
-#                ADSENSE_PUB_ID           (optional; gh secret set ADSENSE_PUB_ID --env production --body "pub-…")
 # Optional environment variable PUBLIC_URL (e.g. https://isupmap.com) is shown as the
 # deployment link. Restrict the `production` environment to `v*` tags so GitHub itself
 # rejects a dispatch from any other ref.
@@ -136,14 +135,9 @@ jobs:
           npx wrangler d1 execute DB --remote --yes --config "$CONFIG" --file=./schema.sql
           npx wrangler d1 execute REPORTS_DB --remote --yes --config "$CONFIG" --file=./schema-reports.sql
 
-      # ADSENSE_PUB_ID (optional secret) feeds /ads.txt; kept out of the public
-      # repo and the config blob. Unset (e.g. staging) → empty → /ads.txt is 404.
       - name: Deploy Worker
-        env:
-          ADSENSE_PUB_ID: ${{ secrets.ADSENSE_PUB_ID }}
         run: >
           npx wrangler deploy --config "$CONFIG"
-          --var "ADSENSE_PUB_ID:${ADSENSE_PUB_ID}"
           --tag "${GITHUB_REF_NAME}"
           --message "${GITHUB_REF_NAME} (${GITHUB_SHA::7})"
 
